@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\ReportCard;
 use App\Models\SubjectMark;
 use App\Models\SchoolSetting;
+use App\Support\ReportCardCalculator;
 use Illuminate\Support\Facades\Hash;
 
 class ParentController extends Controller
@@ -53,6 +54,7 @@ class ParentController extends Controller
         $student=$card->student()->with('schoolClass','subjects')->first();
         $marks=SubjectMark::where('student_id',$card->student_id)->where('term_id',$card->term_id)->with('subject')->get();
         $settings=SchoolSetting::query()->pluck('value','key');
-        return view('cbt.report-card',compact('card','student','marks','settings'));
+        $summary=(new ReportCardCalculator())->studentSummary($student,$card->term);
+        return view('cbt.report-card',compact('card','student','marks','settings','summary'));
     }
 }

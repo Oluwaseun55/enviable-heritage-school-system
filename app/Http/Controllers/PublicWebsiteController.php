@@ -8,6 +8,7 @@ use App\Models\Prefect;
 use App\Models\SchoolSetting;
 use App\Models\SchoolEvent;
 use App\Models\TeacherProfile;
+use App\Models\ReportCard;
 use Illuminate\Http\Request;
 
 class PublicWebsiteController extends Controller
@@ -42,6 +43,14 @@ class PublicWebsiteController extends Controller
     }
     public function admissions() { return view('public.admissions', $this->websiteData()); }
     public function contact() { return view('public.contact', $this->websiteData()); }
+
+    public function verifyReportCard(string $code)
+    {
+        $card=ReportCard::where('verification_code',$code)->where('status','released')->with(['student','term'])->first();
+        abort_unless($card,404);
+        $data=$this->websiteData();
+        return view('public.verify-report-card',array_merge($data,['card'=>$card]));
+    }
 
     private function websiteData(): array
     {

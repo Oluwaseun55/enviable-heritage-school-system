@@ -33,6 +33,7 @@ Route::controller(PublicWebsiteController::class)->group(function () {
     Route::get('/news/{newsPost:slug}', 'newsPost')->name('news.post');
     Route::get('/admissions', 'admissions')->name('admissions');
     Route::get('/contact', 'contact')->name('contact');
+    Route::get('/verify/report-card/{code}', 'verifyReportCard')->name('report-card.verify');
 });
 
 Route::get('/manager/login', [WebsiteManagerController::class, 'loginForm'])->name('manager.login');
@@ -79,6 +80,7 @@ Route::middleware('cbt.admin')->prefix('cbt/admin')->name('cbt.admin.')->group(f
     Route::post('/exams/{exam}/questions', [CbtAdminController::class, 'storeQuestion'])->name('questions.store');
     Route::post('/exams/{exam}/publish', [CbtAdminController::class, 'toggleExam'])->name('exams.publish');
     Route::post('/cards/{student}/{term}/release', [CbtAdminController::class, 'releaseCard'])->name('cards.release');
+    Route::post('/cards/{schoolClass}/{term}/generate', [CbtAdminController::class, 'generateCards'])->name('cards.generate');
     Route::post('/assignments', [CbtAdminController::class, 'assignSubject'])->name('assignments.store');
     Route::delete('/assignments/{assignment}', [CbtAdminController::class, 'removeAssignment'])->name('assignments.delete');
 });

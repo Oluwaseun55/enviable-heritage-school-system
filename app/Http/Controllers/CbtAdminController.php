@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use App\Models\SchoolSetting;
 use Illuminate\Support\Facades\DB;
+use App\Support\ReportCardCalculator;
+use App\Models\Student as StudentModel;
 
 class CbtAdminController extends Controller
 {
@@ -275,8 +277,59 @@ class CbtAdminController extends Controller
         if(!in_array($kind,['mid-term','junior','senior'],true)) abort(422);
         ReportCard::updateOrCreate(
             ['student_id'=>$student->id,'term_id'=>$term->id,'kind'=>$kind],
-            ['status'=>'released','released_at'=>now(),'form_master_comment'=>$request->input('form_master_comment'),'principal_comment'=>$request->input('principal_comment')]
+            [
+                'status'=>'released',
+                'released_at'=>now(),
+                'form_master_comment'=>$request->input('form_master_comment'),
+                'principal_comment'=>$request->input('principal_comment'),
+                'attendance'=>$request->input('attendance'),
+                'ratings'=>$request->input('ratings'),
+                'promoted_to'=>$request->input('promoted_to'),
+                'teacher_observation'=>$request->input('teacher_observation'),
+                'verification_code'=>$request->input('verification_code') ?: strtoupper('EHC-'.$student->student_id.'-'.$term->id.'-'.substr(bin2hex(random_bytes(4)),0,8)),
+            ]
         );
         return back()->with('success','Report card released to the parent dashboard.');
+    }
+
+    public function generateCards(Request $request,SchoolClass $schoolClass,Term $term)
+    {
+        $kind=$request->input('kind','mid-term');
+        if(!in_array($kind,['mid-term','junior','senior'],true)) abort(422);
+        $levelClassIds=SchoolClass::where('stage',$schoolClass->stage)->where('name',$schoolClass->name)->where('is_active',true)->pluck('id');
+        $students=Student::whereIn('school_class_id',$levelClassIds)->get();
+        $calculator=new ReportCardCalculator();
+        foreach($students as $student){
+            $summary=$calculator->studentSummary($student,$term);
+            $attendance=$request->input('attendance',[]);
+            $formComment=$request->input('form_master_comment');
+            $principalComment=$request->input('principal_comment');
+            if(!$formComment){
+                $formComment=$summary['percentage']>=75
+                    ? $student->name.' has had an excellent term and should keep up this standard.'
+                    : ($summary['percentage']>=50
+                        ? $student->name.' has done fairly well and can achieve more with regular practice.'
+                        : $student->name.' needs regular attendance and extra practice to improve.');
+            }
+            if(!$principalComment){
+                $principalComment=$summary['percentage']>=75
+                    ? 'An outstanding result. Keep it up and aim even higher next term.'
+                    : ($summary['percentage']>=50
+                        ? 'A fair result. There is room for improvement; more effort is expected.'
+                        : 'More effort is required. The school and parents will support improvement.');
+            }
+            ReportCard::updateOrCreate(
+                ['student_id'=>$student->id,'term_id'=>$term->id,'kind'=>$kind],
+                [
+                    'status'=>'draft',
+                    'form_master_comment'=>$formComment,
+                    'principal_comment'=>$principalComment,
+                    'attendance'=>$attendance,
+                    'verification_code'=>strtoupper('EHC-'.$student->student_id.'-'.$term->id.'-'.substr(bin2hex(random_bytes(4)),0,8)),
+                ]
+            );
+        }
+        $calculator->recalculateLevelPositions($schoolClass,$term);
+        return back()->with('success',count($students).' report cards generated for '.$schoolClass->name.'.');
     }
 }

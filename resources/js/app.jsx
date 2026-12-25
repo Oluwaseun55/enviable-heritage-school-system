@@ -1,6 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import QRCode from 'qrcode';
 import '../css/app.css';
+
+window.QRCode = QRCode;
 
 function addPasswordVisibilityControls() {
     document.querySelectorAll('input[type="password"]:not([data-password-wrapped])').forEach((input) => {
