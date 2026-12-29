@@ -69,6 +69,10 @@
                     <label>Primary colour<input name="primary_color" value="{{ $settings['primary_color'] ?? '#87CEEB' }}"></label>
                     <label>Secondary colour<input name="secondary_color" value="{{ $settings['secondary_color'] ?? '#1D77B7' }}"></label>
                     <label>Admissions contact<input name="admissions_contact" value="{{ $settings['admissions_contact'] ?? '' }}"></label>
+                    <label>Facebook page URL<input type="url" name="facebook_url" value="{{ $settings['facebook_url'] ?? '' }}" placeholder="https://facebook.com/yourpage"></label>
+                    <label>Instagram page URL<input type="url" name="instagram_url" value="{{ $settings['instagram_url'] ?? '' }}" placeholder="https://instagram.com/yourpage"></label>
+                    <label>Twitter/X page URL<input type="url" name="twitter_url" value="{{ $settings['twitter_url'] ?? '' }}" placeholder="https://x.com/yourpage"></label>
+                    <label>YouTube channel URL<input type="url" name="youtube_url" value="{{ $settings['youtube_url'] ?? '' }}" placeholder="https://youtube.com/@yourpage"></label>
                 </div>
                 <label>Proprietor's speech<textarea name="proprietors_speech" rows="5">{{ $settings['proprietors_speech'] ?? '' }}</textarea></label>
                 <label>Proprietor's photograph<input type="file" name="proprietor_photo" accept="image/png,image/jpeg,image/webp"></label>

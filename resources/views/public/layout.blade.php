@@ -44,12 +44,22 @@
         <div>
             <strong>{{ $settings['school_name'] ?? 'Enviable Heritage College' }}</strong>
             <p>{{ $settings['address'] ?? '' }}</p>
+            @if(!empty($settings['phone']))<p>Phone: {{ $settings['phone'] }}</p>@endif
+            @if(!empty($settings['email']))<p>Email: {{ $settings['email'] }}</p>@endif
         </div>
         <div>
             <strong>Quick links</strong>
             <a href="{{ route('contact') }}">Contact</a>
             <a href="{{ route('proprietor-speech') }}">Proprietor's Speech</a>
             <a href="{{ route('prefects') }}">Our Prefects</a>
+            <a href="{{ route('uniforms') }}">School Uniform</a>
+        </div>
+        <div class="footer-social">
+            <strong>Follow Enviable Heritage</strong>
+            @if(!empty($settings['facebook_url']))<a href="{{ $settings['facebook_url'] }}" target="_blank" rel="noopener">Facebook</a>@endif
+            @if(!empty($settings['instagram_url']))<a href="{{ $settings['instagram_url'] }}" target="_blank" rel="noopener">Instagram</a>@endif
+            @if(!empty($settings['twitter_url']))<a href="{{ $settings['twitter_url'] }}" target="_blank" rel="noopener">Twitter / X</a>@endif
+            @if(!empty($settings['youtube_url']))<a href="{{ $settings['youtube_url'] }}" target="_blank" rel="noopener">YouTube</a>@endif
         </div>
     </footer>
     <script>

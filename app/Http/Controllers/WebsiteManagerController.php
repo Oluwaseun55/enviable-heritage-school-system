@@ -23,7 +23,9 @@ class WebsiteManagerController extends Controller
     public function login(Request $request)
     {
         $request->validate(['username' => 'required', 'password' => 'required']);
-        $admin = \App\Models\User::where('email', $request->username)->first();
+        $admin = \App\Models\User::where('email', $request->username)
+            ->orWhere('name', $request->username)
+            ->first();
         if (!$admin || !Hash::check($request->password, $admin->password)) {
             return back()->withErrors(['username' => 'Invalid manager login.']);
         }
@@ -73,6 +75,10 @@ class WebsiteManagerController extends Controller
             'academics' => 'nullable|string',
             'admissions_requirements' => 'nullable|string',
             'admissions_contact' => 'nullable|string',
+            'facebook_url' => 'nullable|url|max:255',
+            'instagram_url' => 'nullable|url|max:255',
+            'twitter_url' => 'nullable|url|max:255',
+            'youtube_url' => 'nullable|url|max:255',
             'week_mon' => 'nullable|string|max:100',
             'week_tue' => 'nullable|string|max:100',
             'week_wed' => 'nullable|string|max:100',

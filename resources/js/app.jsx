@@ -5,6 +5,29 @@ import '../css/app.css';
 
 window.QRCode = QRCode;
 
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
+
+function setupNetworkStatus() {
+    const indicator = document.createElement('div');
+    indicator.className = 'network-status';
+    indicator.setAttribute('role', 'status');
+    indicator.setAttribute('aria-live', 'polite');
+    const update = () => {
+        indicator.hidden = navigator.onLine;
+        indicator.textContent = navigator.onLine ? '' : 'Network unavailable — use the local school server connection';
+    };
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    document.body.appendChild(indicator);
+    update();
+}
+
+setupNetworkStatus();
+
 function addPasswordVisibilityControls() {
     document.querySelectorAll('input[type="password"]:not([data-password-wrapped])').forEach((input) => {
         input.dataset.passwordWrapped = 'true';
@@ -101,7 +124,7 @@ function Home() {
                     <div className="hero-actions">
                         <a className="button primary" href="/student/login">Student Login</a>
                         <a className="button light" href="/parent/login">Parent Login</a>
-                        <a className="button outline" href="/login">Staff Login</a>
+                        <a className="button outline" href="/staff/login">Staff Login</a>
                     </div>
                 </div>
                 <div className="hero-panel">

@@ -9,7 +9,7 @@ class Student extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'student_id', 'password', 'parent_code', 'school_class_id', 'gender', 'date_of_birth', 'passport_photo', 'must_change_password', 'is_active'];
+    protected $fillable = ['name', 'student_id', 'password', 'parent_code', 'school_class_id', 'gender', 'department', 'date_of_birth', 'passport_photo', 'must_change_password', 'is_active'];
     protected $hidden = ['password'];
     protected $casts = ['must_change_password' => 'boolean', 'is_active' => 'boolean', 'date_of_birth' => 'date'];
 

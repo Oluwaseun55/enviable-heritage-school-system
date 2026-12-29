@@ -40,6 +40,16 @@ class ParentController extends Controller
         $request->session()->regenerateToken();
         return redirect()->route('parent.login')->with('status', 'You have been logged out.');
     }
+    public function changePassword(Request $request)
+    {
+        $data=$request->validate(['current_password'=>'required','password'=>'required|min:8|confirmed']);
+        $parent=ParentAccount::findOrFail(session('cbt_parent_id'));
+        if(!Hash::check($data['current_password'],$parent->password)){
+            return back()->withErrors(['current_password'=>'The current password is incorrect.']);
+        }
+        $parent->update(['password'=>Hash::make($data['password'])]);
+        return back()->with('success','Your password has been changed.');
+    }
     public function dashboard()
     {
         $parent=ParentAccount::findOrFail(session('cbt_parent_id'));
@@ -54,7 +64,7 @@ class ParentController extends Controller
         $student=$card->student()->with('schoolClass','subjects')->first();
         $marks=SubjectMark::where('student_id',$card->student_id)->where('term_id',$card->term_id)->with('subject')->get();
         $settings=SchoolSetting::query()->pluck('value','key');
-        $summary=(new ReportCardCalculator())->studentSummary($student,$card->term);
+        $summary=(new ReportCardCalculator())->studentSummary($student,$card->term,$card->kind);
         return view('cbt.report-card',compact('card','student','marks','settings','summary'));
     }
 }

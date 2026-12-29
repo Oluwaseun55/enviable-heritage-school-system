@@ -5,8 +5,11 @@ namespace App\Support;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\SubjectMark;
+use App\Models\Subject;
 use App\Models\Term;
 use Illuminate\Support\Collection;
+use App\Models\ReportCard;
+use Illuminate\Support\Facades\DB;
 
 class ReportCardCalculator
 {
@@ -43,10 +46,7 @@ class ReportCardCalculator
 
     public function recalculateLevelPositions(SchoolClass $schoolClass, Term $term): void
     {
-        $levelClassIds = SchoolClass::where('stage', $schoolClass->stage)
-            ->where('name', $schoolClass->name)
-            ->where('is_active', true)
-            ->pluck('id');
+        $levelClassIds = collect([$schoolClass->id]);
         $studentIds = Student::whereIn('school_class_id', $levelClassIds)->pluck('id');
         $subjectIds = SubjectMark::whereIn('student_id', $studentIds)
             ->where('term_id', $term->id)
@@ -95,27 +95,39 @@ class ReportCardCalculator
         }
     }
 
-    public function studentSummary(Student $student, Term $term): array
+    public function studentSummary(Student $student, Term $term, ?string $kind = null): array
     {
+        $subjectIds=$this->participatingSubjectIds($student,$term);
         $marks = SubjectMark::where('student_id', $student->id)
+            ->whereIn('subject_id',$subjectIds)
             ->where('term_id', $term->id)
             ->get();
-        $marksObtained = (float) $marks->sum('total');
-        $marksObtainable = $marks->count() * 100;
+        $isMidTerm = $kind === 'mid-term';
+        $marksObtained = $isMidTerm
+            ? (float) $marks->sum(fn($mark)=>(float)($mark->ca1 ?? 0))
+            : (float) $marks->sum('total');
+        $marksObtainable = $marks->count() * ($isMidTerm ? 20 : 100);
         $percentage = $marksObtainable > 0 ? round(($marksObtained / $marksObtainable) * 100, 2) : 0;
 
         $schoolClass = $student->schoolClass;
         $levelClassIds = $schoolClass
-            ? SchoolClass::where('stage', $schoolClass->stage)->where('name', $schoolClass->name)->pluck('id')
+            ? collect([$schoolClass->id])
             : collect([$student->school_class_id]);
         $levelStudentIds = Student::whereIn('school_class_id', $levelClassIds)->pluck('id');
 
         $percentages = [];
         foreach ($levelStudentIds as $levelStudentId) {
-            $levelMarks = SubjectMark::where('student_id', $levelStudentId)->where('term_id', $term->id)->get();
-            $obtainable = $levelMarks->count() * 100;
-            $obtained = (float) $levelMarks->sum('total');
-            $percentages[$levelStudentId] = $obtainable > 0 ? round(($obtained / $obtainable) * 100, 2) : 0;
+            $levelStudent=Student::find($levelStudentId);
+            $levelSubjectIds=$levelStudent ? $this->participatingSubjectIds($levelStudent,$term) : collect();
+            $levelMarks = SubjectMark::where('student_id', $levelStudentId)
+                ->whereIn('subject_id',$levelSubjectIds)
+                ->where('term_id', $term->id)
+                ->get();
+            $obtained = $isMidTerm
+                ? (float) $levelMarks->sum(fn($mark)=>(float)($mark->ca1 ?? 0))
+                : (float) $levelMarks->sum('total');
+            $levelObtainable = $levelMarks->count() * ($isMidTerm ? 20 : 100);
+            $percentages[$levelStudentId] = $levelObtainable > 0 ? round(($obtained / $levelObtainable) * 100, 2) : 0;
         }
 
         arsort($percentages);
@@ -136,5 +148,82 @@ class ReportCardCalculator
             'position' => $position,
             'no_in_class' => $levelStudentIds->count(),
         ];
+    }
+
+    public function recalculateSubjectMark(SubjectMark $mark, SchoolClass $schoolClass): void
+    {
+        $ca1=$mark->ca1!==null?(float)$mark->ca1:0;
+        $ca2=$mark->ca2!==null?(float)$mark->ca2:0;
+        $note=$mark->note!==null?(float)$mark->note:0;
+        $theory=$mark->theory!==null?(float)$mark->theory:0;
+        $cbt=$mark->cbt_objective!==null?(float)$mark->cbt_objective:0;
+        $exam=$theory+$cbt;
+        $total=$ca1+$ca2+$note+$exam;
+        $level=$schoolClass->stage==='Senior Secondary'?'Senior':'Junior';
+        $grade=$this->subjectGrade($total,$level);
+        $mark->update([
+            'exam'=>round($exam,2),
+            'total'=>round($total,2),
+            'grade'=>$grade['grade'],
+            'remark'=>$grade['remark'],
+        ]);
+    }
+
+    public function syncLiveReportCards(SchoolClass $schoolClass, Term $term): int
+    {
+        $levelClassIds=SchoolClass::where('stage',$schoolClass->stage)
+            ->where('name',$schoolClass->name)
+            ->where('is_active',true)->pluck('id');
+        $students=Student::with('schoolClass')->whereIn('school_class_id',$levelClassIds)->where('is_active',true)->get();
+        $terminalKind=$schoolClass->stage==='Senior Secondary'?'senior':'junior';
+
+        foreach($students as $student){
+            $summary=$this->studentSummary($student,$term);
+            $formComment=$summary['percentage']>=75
+                ? $student->name.' has had an excellent term and should keep up this standard.'
+                : ($summary['percentage']>=50
+                    ? $student->name.' has done fairly well and can achieve more with regular practice.'
+                    : $student->name.' needs regular attendance and extra practice to improve.');
+            $principalComment=$summary['percentage']>=75
+                ? 'An outstanding result. Keep it up and aim even higher next term.'
+                : ($summary['percentage']>=50
+                    ? 'A fair result. There is room for improvement; more effort is expected.'
+                    : 'More effort is required. The school and parents will support improvement.');
+
+            foreach(['mid-term',$terminalKind] as $kind){
+                $card=ReportCard::where('student_id',$student->id)->where('term_id',$term->id)->where('kind',$kind)->first();
+                if($card && $card->status==='released') continue;
+                $values=['status'=>'draft','review_status'=>'draft','class_teacher_saved_at'=>null,'class_teacher_saved_by'=>null,'principal_reviewed_at'=>null,'reviewed_by'=>null,'released_by'=>null];
+                if(!$card || blank($card->form_master_comment)) $values['form_master_comment']=$formComment;
+                if(!$card || blank($card->principal_comment)) $values['principal_comment']=$principalComment;
+                if(!$card){
+                    $values['verification_code']=strtoupper('EHC-'.$student->student_id.'-'.$term->id.'-'.$kind.'-'.substr(bin2hex(random_bytes(4)),0,8));
+                }
+                ReportCard::updateOrCreate(
+                    ['student_id'=>$student->id,'term_id'=>$term->id,'kind'=>$kind],
+                    $values
+                );
+            }
+        }
+        $this->recalculateLevelPositions($schoolClass,$term);
+        return $students->count();
+    }
+
+    private function participatingSubjectIds(Student $student, Term $term): Collection
+    {
+        $schoolClass=$student->schoolClass;
+        $department=$student->department ?: null;
+        $subjectIds=DB::table('class_term_subject')
+            ->where('term_id',$term->id)
+            ->where('school_class_id',$student->school_class_id)
+            ->when($department,fn($query)=>$query->where(fn($q)=>$q->whereNull('department')->orWhere('department',$department)),fn($query)=>$query->whereNull('department'))
+            ->pluck('subject_id');
+        if($subjectIds->isNotEmpty()) return $subjectIds->unique();
+
+        if($schoolClass){
+            $subjectIds=$schoolClass->subjects()->where('subjects.is_active',true)->pluck('subjects.id');
+            if($subjectIds->isNotEmpty()) return $subjectIds;
+        }
+        return collect();
     }
 }
