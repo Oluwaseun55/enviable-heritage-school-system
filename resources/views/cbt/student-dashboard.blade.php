@@ -6,7 +6,7 @@
     <title>Student Dashboard</title>
     @vite(['resources/css/app.css','resources/js/app.jsx'])
 </head>
-<body class="cbt-app role-app">
+<body class="cbt-app role-app student-dashboard-page">
 <main class="role-shell">
     <aside class="role-sidebar">
         <div class="role-brand"><img src="/images/enviable-heritage-logo.jfif" alt="School crest"><div><strong>Enviable Heritage</strong><small>Student Portal</small></div></div>

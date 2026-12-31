@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Login</title>@vite(['resources/css/app.css','resources/js/app.jsx'])</head>
-<body class="cbt-body portal-login-body">
+<body class="cbt-body portal-login-body student-login-page">
 <main class="cbt-login-card portal-login-card">
     <div class="cbt-brand"><img src="/images/enviable-heritage-logo.jfif" alt="Enviable Heritage College crest"><div><strong>Enviable Heritage College</strong><small>Student CBT Portal</small></div></div>
-    <div class="portal-login-heading"><p>Student workspace</p><h1>Ready to learn?</h1><span>Use your Student ID and starting password from your login slip.</span></div>
+    <div class="portal-login-heading"><p>Student workspace</p><h1>Ready to learn?</h1><span>Use your Student ID and password. CBT assessments require the school LAN.</span></div>
     @if(session('status'))<div class="success" role="status">{{ session('status') }}</div>@endif
     <form method="post" action="{{ route('student.authenticate') }}">
         @csrf

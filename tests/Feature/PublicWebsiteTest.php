@@ -585,6 +585,23 @@ class PublicWebsiteTest extends TestCase
         $this->assertTrue(DB::table('class_term_subject')->where('term_id',$term->id)->where('school_class_id',$schoolClass->id)->where('subject_id',$commercial->id)->where('department','Commercial')->exists());
     }
 
+    public function test_cbt_start_is_blocked_from_wan_address(): void
+    {
+        $schoolClass=SchoolClass::create(['name'=>'JSS 1','wing'=>'A','stage'=>'Junior Secondary','is_active'=>true]);
+        $subject=Subject::create(['name'=>'LAN Mathematics','stage'=>'Junior Secondary','is_active'=>true]);
+        $term=Term::create(['session'=>'2026/2027','term'=>'First Term','times_school_opened'=>60,'is_current'=>true,'is_locked'=>false]);
+        DB::table('class_term_subject')->insert([
+            'school_class_id'=>$schoolClass->id,'term_id'=>$term->id,'subject_id'=>$subject->id,'department'=>null,'created_at'=>now(),'updated_at'=>now(),
+        ]);
+        $student=Student::create(['name'=>'WAN Student','student_id'=>'EHCWAN'.uniqid(),'password'=>Hash::make('Student1'),'parent_code'=>'PWAN'.uniqid(),'school_class_id'=>$schoolClass->id,'is_active'=>true,'must_change_password'=>true]);
+        $exam=CbtExam::create(['title'=>'LAN-only CBT','kind'=>'test','school_class_id'=>$schoolClass->id,'subject_id'=>$subject->id,'term_id'=>$term->id,'objective_count'=>1,'duration_minutes'=>30,'objective_max'=>20,'starts_at'=>now()->subMinute(),'ends_at'=>now()->addHour(),'is_published'=>true]);
+
+        $this->withSession(['cbt_student_id'=>$student->id])
+            ->withServerVariables(['REMOTE_ADDR'=>'8.8.8.8'])
+            ->post('/student/cbt/exam/'.$exam->id.'/start')
+            ->assertForbidden();
+    }
+
     public function test_student_login_starts_and_submits_cbt_once(): void
     {
         $schoolClass=SchoolClass::create(['name'=>'JSS 1','wing'=>'A','stage'=>'Junior Secondary','is_active'=>true]);

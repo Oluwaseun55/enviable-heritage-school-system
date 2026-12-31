@@ -116,8 +116,9 @@ class CbtAdminController extends Controller
 
     public function deleteClass(SchoolClass $schoolClass)
     {
+        $label=trim($schoolClass->name.' '.($schoolClass->wing ?: ''));
         $schoolClass->delete();
-        return back()->with('success','Class or wing deleted.');
+        return back()->with('success',$label.' was deleted successfully.');
     }
 
     public function assignClassTeacher(Request $request)
@@ -187,8 +188,9 @@ class CbtAdminController extends Controller
 
     public function deleteSubject(Subject $subject)
     {
+        $name=$subject->name;
         $subject->delete();
-        return back()->with('success','Subject deleted.');
+        return back()->with('success',$name.' was deleted successfully.');
     }
 
     public function storeTerm(Request $request)
@@ -213,8 +215,9 @@ class CbtAdminController extends Controller
 
     public function deleteTerm(Term $term)
     {
+        $label=$term->session.' '.$term->term;
         $term->delete();
-        return back()->with('success','Term deleted.');
+        return back()->with('success',$label.' was deleted successfully.');
     }
 
     public function storeStudent(Request $request)
@@ -258,8 +261,9 @@ class CbtAdminController extends Controller
 
     public function deleteStudent(Student $student)
     {
+        $name=$student->name;
         $student->delete();
-        return back()->with('success','Student deleted.');
+        return back()->with('success',$name.' was deleted successfully.');
     }
 
     public function storeStaff(Request $request)
@@ -292,8 +296,9 @@ class CbtAdminController extends Controller
 
     public function deleteStaff(StaffUser $staff)
     {
+        $name=$staff->name;
         $staff->delete();
-        return back()->with('success','Staff account deleted.');
+        return back()->with('success',$name.' staff account was deleted successfully.');
     }
 
     public function storeExam(Request $request)
@@ -328,8 +333,9 @@ class CbtAdminController extends Controller
     {
         abort_unless(!$exam->is_published,422,'Unpublish the CBT before changing its questions.');
         abort_unless($question->cbt_exam_id==$exam->id,404);
+        $label=\Illuminate\Support\Str::limit($question->question,70);
         $question->delete();
-        return back()->with('success','CBT question deleted.');
+        return back()->with('success','CBT question deleted: '.$label);
     }
 
     public function toggleExam(CbtExam $exam)
@@ -387,8 +393,9 @@ class CbtAdminController extends Controller
 
     public function deleteExam(CbtExam $exam)
     {
+        $title=$exam->title;
         $exam->delete();
-        return back()->with('success','CBT test or exam deleted.');
+        return back()->with('success',$title.' was deleted successfully.');
     }
 
     public function assignSubject(Request $request)

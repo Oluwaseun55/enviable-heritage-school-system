@@ -72,8 +72,9 @@ class CbtTeacherController extends Controller
         abort_unless(in_array($staff->role,['ict','principal','vice_principal','admin'],true),403);
         abort_unless(!$exam->is_published,422,'Unpublish the CBT before changing its questions.');
         abort_unless($question->cbt_exam_id==$exam->id,404);
+        $label=\Illuminate\Support\Str::limit($question->question,70);
         $question->delete();
-        return back()->with('success','CBT question deleted.');
+        return back()->with('success','CBT question deleted: '.$label);
     }
     public function storeCbtExam(Request $request)
     {

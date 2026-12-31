@@ -374,6 +374,8 @@ A retracted card is not publicly verifiable.
 
 ## 14. CBT Test and Exam Model
 
+CBT start, autosave, and final submission are restricted to approved school LAN IP ranges. Dashboard login may remain available, but the assessment cannot start or submit from a WAN or internet IP.
+
 The CBT system is used for:
 
 - Mid-term tests

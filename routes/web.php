@@ -47,7 +47,7 @@ Route::controller(PublicWebsiteController::class)->group(function () {
 });
 
 Route::get('/manager/login', [WebsiteManagerController::class, 'loginForm'])->name('manager.login');
-Route::post('/manager/login', [WebsiteManagerController::class, 'login'])->name('manager.authenticate');
+Route::post('/manager/login', [WebsiteManagerController::class, 'login'])->middleware('throttle:5,1')->name('manager.authenticate');
 Route::post('/manager/logout', [WebsiteManagerController::class, 'logout'])->name('manager.logout');
 
 Route::middleware('website.manager')->prefix('manager')->name('manager.')->group(function () {
@@ -108,19 +108,19 @@ Route::middleware('cbt.admin')->prefix('cbt/admin')->name('cbt.admin.')->group(f
 });
 
 Route::get('/student/login', [CbtStudentController::class, 'loginForm'])->name('student.login');
-Route::post('/student/login', [CbtStudentController::class, 'login'])->name('student.authenticate');
+Route::post('/student/login', [CbtStudentController::class, 'login'])->middleware('throttle:5,1')->name('student.authenticate');
 Route::post('/student/logout', [CbtStudentController::class, 'logout'])->name('student.logout');
 Route::middleware('cbt.student')->prefix('student/cbt')->name('student.cbt.')->group(function () {
     Route::get('/', [CbtStudentController::class, 'dashboard'])->name('dashboard');
     Route::post('/password', [CbtStudentController::class, 'changePassword'])->name('password');
-    Route::post('/exam/{exam}/start', [CbtStudentController::class, 'start'])->name('start');
-    Route::post('/attempt/{attempt}/autosave', [CbtStudentController::class, 'autosave'])->name('autosave');
-    Route::post('/attempt/{attempt}/submit', [CbtStudentController::class, 'submit'])->name('submit');
+    Route::post('/exam/{exam}/start', [CbtStudentController::class, 'start'])->middleware('cbt.lan')->name('start');
+    Route::post('/attempt/{attempt}/autosave', [CbtStudentController::class, 'autosave'])->middleware('cbt.lan')->name('autosave');
+    Route::post('/attempt/{attempt}/submit', [CbtStudentController::class, 'submit'])->middleware('cbt.lan')->name('submit');
     Route::get('/attempt/{attempt}/result', [CbtStudentController::class, 'result'])->name('result');
 });
 
 Route::get('/staff/login', [CbtTeacherController::class, 'loginForm'])->name('staff.login');
-Route::post('/staff/login', [CbtTeacherController::class, 'login'])->name('staff.authenticate');
+Route::post('/staff/login', [CbtTeacherController::class, 'login'])->middleware('throttle:5,1')->name('staff.authenticate');
 Route::post('/staff/logout', [CbtTeacherController::class, 'logout'])->name('staff.logout');
 Route::middleware('cbt.staff')->prefix('staff/cbt')->name('staff.cbt.')->group(function () {
     Route::get('/', [CbtTeacherController::class, 'dashboard'])->name('dashboard');
@@ -149,7 +149,7 @@ Route::middleware('cbt.staff')->prefix('staff/cbt')->name('staff.cbt.')->group(f
 });
 
 Route::get('/parent/login', [ParentController::class,'loginForm'])->name('parent.login');
-Route::post('/parent/login', [ParentController::class,'login'])->name('parent.authenticate');
+Route::post('/parent/login', [ParentController::class,'login'])->middleware('throttle:5,1')->name('parent.authenticate');
 Route::get('/parent/signup', [ParentController::class,'signupForm'])->name('parent.signup');
 Route::post('/parent/signup', [ParentController::class,'signup'])->name('parent.signup.store');
 Route::post('/parent/logout', [ParentController::class,'logout'])->name('parent.logout');

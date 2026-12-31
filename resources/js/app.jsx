@@ -5,6 +5,87 @@ import '../css/app.css';
 
 window.QRCode = QRCode;
 
+function setupPremiumActions() {
+    const existing = document.getElementById('premium-modal');
+    if (!existing) {
+        document.body.insertAdjacentHTML('beforeend', `
+            <div id="premium-modal" class="premium-modal" role="dialog" aria-modal="true" aria-labelledby="premium-modal-title" hidden>
+                <div class="premium-modal-backdrop" data-premium-close></div>
+                <div class="premium-modal-card">
+                    <div class="premium-modal-icon" aria-hidden="true">!</div>
+                    <h2 id="premium-modal-title">Please confirm</h2>
+                    <p id="premium-modal-message"></p>
+                    <div class="premium-modal-actions">
+                        <button type="button" class="premium-modal-cancel" data-premium-close>Cancel</button>
+                        <button type="button" class="premium-modal-confirm">Continue</button>
+                    </div>
+                </div>
+            </div>
+            <div id="premium-toast-region" class="premium-toast-region" aria-live="polite" aria-atomic="true"></div>
+        `);
+    }
+
+    const modal = document.getElementById('premium-modal');
+    const message = document.getElementById('premium-modal-message');
+    const confirm = modal.querySelector('.premium-modal-confirm');
+    let pendingForm = null;
+
+    const closeModal = () => {
+        modal.hidden = true;
+        pendingForm = null;
+        document.body.classList.remove('premium-modal-open');
+    };
+
+    modal.querySelectorAll('[data-premium-close]').forEach((item) => item.addEventListener('click', closeModal));
+    document.querySelectorAll('form[onsubmit]').forEach((form) => {
+        const inline = form.getAttribute('onsubmit') || '';
+        const match = inline.match(/confirm\((['"])(.*?)\1\)/);
+        if (!match) return;
+        form.dataset.confirmMessage = match[2];
+        form.removeAttribute('onsubmit');
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.confirmed === 'true') {
+                form.dataset.confirmed = 'false';
+                return;
+            }
+            event.preventDefault();
+            pendingForm = form;
+            message.textContent = form.dataset.confirmMessage;
+            modal.hidden = false;
+            document.body.classList.add('premium-modal-open');
+            confirm.focus();
+        });
+    });
+
+    confirm.addEventListener('click', () => {
+        if (!pendingForm) return;
+        pendingForm.dataset.confirmed = 'true';
+        const form = pendingForm;
+        closeModal();
+        form.requestSubmit ? form.requestSubmit() : form.submit();
+    }, { once: false });
+
+    const region = document.getElementById('premium-toast-region');
+    const showToast = (text, type) => {
+        if (!text) return;
+        const toast = document.createElement('div');
+        toast.className = 'premium-toast ' + type;
+        toast.innerHTML = '<strong>' + (type === 'error' ? 'Action needed' : 'Update complete') + '</strong><span></span>';
+        toast.querySelector('span').textContent = text;
+        region.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('visible'));
+        setTimeout(() => {
+            toast.classList.remove('visible');
+            setTimeout(() => toast.remove(), 300);
+        }, 5000);
+    };
+
+    document.querySelectorAll('.success').forEach((item) => showToast(item.textContent.trim(), 'success'));
+    document.querySelectorAll('.form-error').forEach((item) => showToast(item.textContent.trim(), 'error'));
+}
+
+setupPremiumActions();
+
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});

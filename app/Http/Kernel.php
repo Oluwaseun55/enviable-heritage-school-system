@@ -21,6 +21,7 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        \App\Http\Middleware\SecurityHeaders::class,
     ];
 
     /**
@@ -69,5 +70,6 @@ class Kernel extends HttpKernel
         'cbt.staff' => \App\Http\Middleware\CbtStaffAuth::class,
         'cbt.parent' => \App\Http\Middleware\CbtParentAuth::class,
         'cbt.admin' => \App\Http\Middleware\CbtAdminAuth::class,
+        'cbt.lan' => \App\Http\Middleware\CbtLanOnly::class,
     ];
 }
